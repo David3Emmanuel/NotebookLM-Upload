@@ -119,5 +119,8 @@ def upload_folder_to_notebooklm(folder_path: str):
 
 if __name__ == "__main__":
     # Replace with your actual folder path
-    target_directory = input("Enter the path of the folder to upload to NotebookLM: ")
-    upload_folder_to_notebooklm(target_directory)
+    target_directory = input("Enter the path of the folder to upload to NotebookLM: ").strip()
+    if not target_directory:
+        print("Error: Please provide a valid folder path.")
+    else:
+        upload_folder_to_notebooklm(target_directory)
