@@ -50,7 +50,12 @@ def upload_with_retry(file_path: Path, retries: int = MAX_RETRIES) -> bool:
     return False
 
 def upload_folder_to_notebooklm(folder_path: str):
-    folder = Path(folder_path)
+    folder_path = folder_path.strip()
+    if not folder_path:
+        print("Error: Folder path cannot be empty.")
+        return
+    
+    folder = Path(folder_path).resolve()
     
     if not folder.is_dir():
         print(f"Error: The path '{folder_path}' is not a valid directory.")
