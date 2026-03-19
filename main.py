@@ -80,16 +80,20 @@ def upload_folder_to_notebooklm(folder_path: str):
     if "Created notebook:" in output:
         try:
             parts = output.split("Created notebook:")[1].strip()
-            notebook_id = parts.split(" - ")[0].strip()
-        
-        if notebook_id:
-            # Set the notebook context
-            subprocess.run(["notebooklm", "use", notebook_id], check=True)
-            print(f"Set active notebook to: {notebook_id}")
-    except subprocess.CalledProcessError as e:
-        print(f"Failed to create the notebook. Make sure your session is authenticated.")
-        print(f"Error: {e}")
+            if " - " in parts:
+                notebook_id = parts.split(" - ")[0].strip()
+        except (IndexError, AttributeError):
+            pass
+    
+    if not notebook_id:
+        print(f"Error: Could not parse notebook ID from output: {output}")
         return
+    
+    # Set the notebook context
+    if run_command(["notebooklm", "use", notebook_id]) is None:
+        print(f"Warning: Failed to set active notebook to {notebook_id}, continuing anyway...")
+    else:
+        print(f"Set active notebook to: {notebook_id}")
 
     # 2. Recursively upload contents
     print(f"Scanning '{folder_path}' recursively for supported files...")
