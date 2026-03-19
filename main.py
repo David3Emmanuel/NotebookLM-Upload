@@ -65,18 +65,20 @@ def upload_folder_to_notebooklm(folder_path: str):
     notebook_name = folder.name
     print(f"Creating new NotebookLM notebook: '{notebook_name}'...")
     
-    try:
-        # Create the notebook via the CLI tool and capture the output
-        result = subprocess.run(["notebooklm", "create", notebook_name], 
-                              check=True, capture_output=True, text=True)
-        # Extract notebook ID from output
-        # Format: "Created notebook: <ID> - <Name>"
-        output = result.stdout.strip()
-        print(f"Notebook created: {output}")
-        
-        # Parse notebook ID - it's between "Created notebook: " and " - "
-        notebook_id = None
-        if "Created notebook:" in output:
+    # Create the notebook via the CLI tool
+    result = run_command(["notebooklm", "create", notebook_name])
+    if not result:
+        print(f"Failed to create the notebook. Make sure your session is authenticated.")
+        return
+    
+    # Extract and validate notebook ID from output
+    # Format: "Created notebook: <ID> - <Name>"
+    output = result.stdout.strip()
+    print(f"Notebook created: {output}")
+    
+    notebook_id = None
+    if "Created notebook:" in output:
+        try:
             parts = output.split("Created notebook:")[1].strip()
             notebook_id = parts.split(" - ")[0].strip()
         
