@@ -1,6 +1,53 @@
 import os
 import subprocess
+import time
 from pathlib import Path
+
+
+SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md"}
+MAX_RETRIES = 3
+RETRY_DELAY = 2  # seconds between retries
+
+
+def run_command(args: list[str]) -> subprocess.CompletedProcess | None:
+    """Run a CLI command, returning the result or None on failure."""
+    try:
+        return subprocess.run(args, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError:
+        return None
+
+
+def get_existing_notebooks() -> dict[str, str]:
+    """Return a dict of {notebook_name: notebook_id} from `notebooklm list`."""
+    result = run_command(["notebooklm", "list"])
+    if not result:
+        return {}
+    notebooks = {}
+    for line in result.stdout.splitlines():
+        if " - " in line:
+            parts = line.strip().split(" - ", 1)
+            if len(parts) == 2:
+                notebooks[parts[1].strip()] = parts[0].strip()
+    return notebooks
+
+
+def get_existing_sources(notebook_id: str) -> set[str]:
+    """Return a set of source filenames already in the notebook."""
+    result = run_command(["notebooklm", "source", "list", "--notebook", notebook_id])
+    if not result:
+        return set()
+    return {Path(line.strip()).name.lower() for line in result.stdout.splitlines() if line.strip()}
+
+
+def upload_with_retry(file_path: Path, retries: int = MAX_RETRIES) -> bool:
+    """Try to upload a single file, retrying on failure. Returns True on success."""
+    for attempt in range(1, retries + 1):
+        if run_command(["notebooklm", "source", "add", str(file_path)]) is not None:
+            return True
+        if attempt < retries:
+            print(f"  Attempt {attempt} failed. Retrying in {RETRY_DELAY}s...")
+            time.sleep(RETRY_DELAY)
+    return False
 
 def upload_folder_to_notebooklm(folder_path: str):
     folder = Path(folder_path)
