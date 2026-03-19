@@ -99,19 +99,23 @@ def upload_folder_to_notebooklm(folder_path: str):
     print(f"Scanning '{folder_path}' recursively for supported files...")
     
     upload_count = 0
+    failed_count = 0
     for root, _, files in os.walk(folder):
         for file in files:
             file_path = Path(root) / file
             
             if file_path.suffix.lower() in SUPPORTED_EXTENSIONS:
                 print(f"Uploading: {file_path.name}...")
-                try:
-                    subprocess.run(["notebooklm", "source", "add", str(file_path)], check=True)
+                if upload_with_retry(file_path):
                     upload_count += 1
-                except subprocess.CalledProcessError:
-                    print(f"Failed to upload: {file_path.name}")
+                else:
+                    print(f"Failed to upload: {file_path.name} (after {MAX_RETRIES} retries)")
+                    failed_count += 1
 
-    print(f"\nUpload complete! Successfully added {upload_count} files to '{notebook_name}'.")
+    if failed_count > 0:
+        print(f"\nUpload complete with errors! Successfully added {upload_count} files, {failed_count} failed.")
+    else:
+        print(f"\nUpload complete! Successfully added {upload_count} files to '{notebook_name}'.")
 
 if __name__ == "__main__":
     # Replace with your actual folder path
