@@ -92,9 +92,6 @@ def upload_folder_to_notebooklm(folder_path: str):
         return
 
     # 2. Recursively upload contents
-    # NotebookLM primarily supports PDFs, TXT, and MD for local file uploads.
-    supported_extensions = {".pdf", ".txt", ".md"} 
-    
     print(f"Scanning '{folder_path}' recursively for supported files...")
     
     upload_count = 0
@@ -102,7 +99,7 @@ def upload_folder_to_notebooklm(folder_path: str):
         for file in files:
             file_path = Path(root) / file
             
-            if file_path.suffix.lower() in supported_extensions:
+            if file_path.suffix.lower() in SUPPORTED_EXTENSIONS:
                 print(f"Uploading: {file_path.name}...")
                 try:
                     subprocess.run(["notebooklm", "source", "add", str(file_path)], check=True)
